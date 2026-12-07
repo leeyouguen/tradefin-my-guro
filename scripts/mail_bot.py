@@ -20,6 +20,7 @@ import html
 import json
 import re
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email import policy
@@ -516,6 +517,35 @@ def write_board(path: Path, result: dict, new_count: int, now: datetime) -> None
     path.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
+# ---------------------------------------------------------------- 장부 · 실행 기록(「5」)
+LOG_CSV = ROOT / "workbench/day4/outputs/mail_log.csv"
+LOG_HEAD = ["run_at", "engine", "new", "ai_calls", "stop", "check", "log", "seconds"]
+
+
+def read_ledger(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_ledger(path: Path, ledger: dict) -> None:
+    ordered = {k: ledger[k] for k in sorted(ledger)}   # 키 순 정렬
+    path.write_text(json.dumps(ordered, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def append_log(path: Path, run_at: datetime, engine: str, new: int, ai_calls: int,
+               count: dict, seconds: float) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    first = not path.is_file()
+    # 처음 만들 때만 BOM + 머리 줄, 그다음은 한 줄씩 덧붙임
+    with path.open("a", encoding="utf-8-sig" if first else "utf-8", newline="") as f:
+        w = csv.writer(f)
+        if first:
+            w.writerow(LOG_HEAD)
+        w.writerow([run_at.strftime("%Y-%m-%dT%H:%M:%S%z"), engine, new, ai_calls,
+                    count["멈춤"], count["확인"], count["기록"], f"{seconds:.1f}"])
+
+
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):   # Windows 터미널에서도 한글이 깨지지 않게
         try:
@@ -533,6 +563,12 @@ def main(argv: list[str] | None = None) -> int:
     contact_by_id = {c["buyer_id"]: c for c in contacts}
     profiles = {p["buyer_id"]: p for p in read_csv(PROFILE_CSV)}
 
+    started = time.perf_counter()
+    run_at = datetime.now(KST)
+    engine = "ai" if ai_mode else "no-ai"
+    out_dir = OUT_AI if ai_mode else OUT_NO_AI
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     paths = []
     for folder in INBOX:
         if folder.is_dir():
@@ -540,33 +576,48 @@ def main(argv: list[str] | None = None) -> int:
     paths.sort(key=lambda p: p.name)
     mails = [load_mail(p) for p in paths]
 
-    # AI 호출: 메일 한 통 = 한 번 · 동시에 3통씩
+    # 장부(엔진마다 따로) — 장부에 sha256이 없는 메일만 새 메일
+    ledger_path = out_dir / "mail_ledger.json"
+    ledger: dict[str, dict] = read_ledger(ledger_path)
+    new_mails = [m for m in mails if m["sha256"] not in ledger]
+
+    # AI 호출: 새 메일 한 통 = 한 번 · 동시에 3통씩
     ai_answers: dict[str, tuple[dict | None, str]] = {}
     ai_calls = 0
-    if ai_mode and mails:
+    if ai_mode and new_mails:
         def task(m):
             buyer_id = resolve_buyer(m["file"], m["from_domain"], contacts, profiles)
             prompt = build_prompt(profile_line(buyer_id, profiles), m["sender"], m["subject"], m["body"])
             return m["file"], call_ai(prompt, model)
         with ThreadPoolExecutor(max_workers=3) as pool:
-            for fname, ans in pool.map(task, mails):
+            for fname, ans in pool.map(task, new_mails):
                 ai_answers[fname] = ans
-        ai_calls = len(mails)
+        ai_calls = len(new_mails)
 
+    new_files = {m["file"] for m in new_mails}
     results = []
     for m in mails:
-        ai, err = ai_answers.get(m["file"], (None, ""))
-        results.append(judge(m, ai, err, ai_mode, model, contacts, contact_by_id, profiles))
+        if m["file"] in new_files:
+            ai, err = ai_answers.get(m["file"], (None, ""))
+            r = judge(m, ai, err, ai_mode, model, contacts, contact_by_id, profiles)
+            if not (ai_mode and ai is None):   # AI 호출이 실패한 메일은 장부에 넣지 않는다
+                ledger[m["sha256"]] = r
+        else:
+            r = dict(ledger[m["sha256"]])      # 장부의 결과를 그대로
+            r["file"] = m["file"]              # 같은 바이트가 다른 이름으로 왔을 때만 달라지는 칸
+        results.append(r)
 
     count = {s: sum(1 for r in results if r["status"] == s) for s in ("멈춤", "확인", "기록")}
-    result = {"engine": "ai" if ai_mode else "no-ai", "model": model, "count": count, "mails": results}
+    result = {"engine": engine, "model": model, "count": count, "mails": results}
 
-    out_dir = OUT_AI if ai_mode else OUT_NO_AI
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "mail_risk.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # 같은 입력 = 같은 바이트(시각 없음)
+    risk_bytes = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    (out_dir / "mail_risk.json").write_bytes(risk_bytes)
+    write_ledger(ledger_path, ledger)
     write_triage(out_dir / "mail_triage.md", result)
-    # 장부(「5」) 전에는 받은편지함의 모든 메일이 새 메일
-    write_board(out_dir / "mail_board.html", result, len(results), datetime.now(KST))
+    write_board(out_dir / "mail_board.html", result, len(new_mails), run_at)
+    fingerprint = hashlib.sha256(risk_bytes).hexdigest()[:12]
+    append_log(LOG_CSV, run_at, engine, len(new_mails), ai_calls, count, time.perf_counter() - started)
 
     for r in results:
         nos = ",".join(str(s["no"]) for s in r["signals"]) or "-"
@@ -575,8 +626,9 @@ def main(argv: list[str] | None = None) -> int:
         fail = " · AI 호출 실패" if "AI 호출 실패 — 규칙만으로 판정" in r["notes"] else ""
         print(f"{r['file']} · {r['buyer_id']} {r['buyer_name']} · {r['total']}점 · {tag} · 신호 {nos}{inj}{fail}")
     rel = lambda n: (out_dir / n).relative_to(ROOT).as_posix()
-    print(f"결과: {rel('mail_risk.json')} · {rel('mail_triage.md')} · {rel('mail_board.html')}")
-    print(f"새 메일 {len(results)}통 · AI 호출 {ai_calls}번 · 멈춤 {count['멈춤']} · 확인 {count['확인']} · 기록 {count['기록']}")
+    print(f"결과: {rel('mail_risk.json')} · {rel('mail_triage.md')} · {rel('mail_board.html')} · {rel('mail_ledger.json')}")
+    print(f"새 메일 {len(new_mails)}통 · AI 호출 {ai_calls}번 · 멈춤 {count['멈춤']} · 확인 {count['확인']} · 기록 {count['기록']}")
+    print(f"결과 지문 {fingerprint}")
     return 0
 
 
