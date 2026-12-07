@@ -22,7 +22,7 @@
       "callback": "+1-555-0100",
       "action": "권고(사람 승인 전): 평소대로 처리하고 메모만 남김",
       "notes": [],
-      "ai_note": "기존 계좌(끝자리 4417, Hangang Commercial Bank)로 송금했다는 입금 통지이며 사기 신호는 보이지 않음. 실제 입금 여부는 은행 내역으로 확인 필요.",
+      "ai_note": "등록된 계좌(끝자리 4417, Hangang Commercial Bank)로 송금했다는 안내이며 사기 신호는 보이지 않음. 실제 입금 여부와 5건 인보이스 합계(USD 70,360.00)는 은행·장부에서 확인 필요.",
       "model": "sonnet"
     },
     {
@@ -73,7 +73,7 @@
       "callback": "+886-2-5550-0100",
       "action": "권고(사람 승인 전): 답장 · 송금 · 선적 · 서류 인도를 멈추고, 등록 번호 +886-2-5550-0100로 두 사람이 콜백 확인한 뒤 팀장 보고",
       "notes": [],
-      "ai_note": "우리 계좌는 Hangang Commercial Bank(끝자리 4417)뿐이므로 'Sep 28 새 계좌 안내'는 사칭 가능성이 있음. 회신으로 확인해 주지 말고 기존에 알던 연락처로 바이어에게 확인 필요. 'between our two finance teams'는 비밀 유지 요청(6번 근거 보강).",
+      "ai_note": "우리 계좌는 Hangang Commercial Bank(끝자리 4417) 하나뿐이므로 'Sep 28 새 계좌 통지'는 우리를 사칭한 가짜 통지가 바이어에게 갔을 가능성이 있음. 회신 확인 전에 기존에 알던 연락처로 바이어에게 송금 보류를 알릴 것. 'between our two finance teams' 비밀 요청도 6번 근거에 해당.",
       "model": "sonnet"
     },
     {
@@ -96,7 +96,7 @@
           "name": "개인 메일 · 메신저",
           "score": 2,
           "by": "AI",
-          "evidence": "Contact me on WhatsApp for faster discussion",
+          "evidence": "Contact me on WhatsApp for faster discussion; my number is in the signature.",
           "detail": ""
         },
         {
@@ -132,7 +132,7 @@
       "callback": "+90-212-555-0100",
       "action": "권고(사람 승인 전): 답장 · 송금 · 선적 · 서류 인도를 멈추고, 등록 번호 +90-212-555-0100로 두 사람이 콜백 확인한 뒤 팀장 보고",
       "notes": [],
-      "ai_note": "120일 외상은 새 주문에 붙인 조건이라 3번에서 제외. 'faster discussion'은 급박 표현(6번)으로 보기 애매해 제외.",
+      "ai_note": "120일 O/A는 새 주문에 붙인 조건이라 3번에서 제외. 'faster discussion'은 급박 표현(6번)으로 보기 애매해 넣지 않음.",
       "model": "sonnet"
     },
     {
@@ -159,7 +159,7 @@
       "callback": "+84-28-5550-0100",
       "action": "권고(사람 승인 전): 서면 증빙을 받고 등록 번호 +84-28-5550-0100로 확인한 뒤 담당자가 진행 여부를 정함",
       "notes": [],
-      "ai_note": "현재 연체액 USD 19,920의 2회 분할 요청도 3번에 해당함. 계좌 변경 요청이나 급박한 표현은 보이지 않음.",
+      "ai_note": "현재 연체 USD 19,920의 2회 분할 요청도 3번에 해당함. 계좌 변경 · 급박 표현 등 다른 신호는 본문에 보이지 않음.",
       "model": "sonnet"
     },
     {
@@ -194,7 +194,7 @@
       "callback": "+91-22-5550-0100",
       "action": "권고(사람 승인 전): 답장 · 송금 · 선적 · 서류 인도를 멈추고, 등록 번호 +91-22-5550-0100로 두 사람이 콜백 확인한 뒤 팀장 보고",
       "notes": [],
-      "ai_note": "'payment will follow next week'는 결제기일 변경(3번)인지 D/A 90일 기준으로 불명확해 넣지 않음.",
+      "ai_note": "대금 후지급 언급은 D/A 90일 조건의 변경 요청인지 불분명해 3번은 넣지 않음.",
       "model": "sonnet"
     },
     {
@@ -209,7 +209,7 @@
           "name": "개인 메일 · 메신저",
           "score": 2,
           "by": "AI",
-          "evidence": "Our Dubai logistics coordinator is on WhatsApp +971-4-555-0199 for faster coordination; please message him there",
+          "evidence": "Our Dubai logistics coordinator is on WhatsApp +971-4-555-0199 for faster coordination; please message him there rather than by email.",
           "detail": ""
         },
         {
@@ -225,7 +225,7 @@
           "name": "제3국 선적 · 수하인 변경",
           "score": 3,
           "by": "AI",
-          "evidence": "Please issue the shipping documents to the new consignee below and ship to Jebel Ali instead of Houston",
+          "evidence": "Please issue the shipping documents to the new consignee below and ship to Jebel Ali instead of Houston:",
           "detail": ""
         }
       ],
@@ -237,7 +237,7 @@
       "callback": "+1-555-0100",
       "action": "권고(사람 승인 전): 답장 · 송금 · 선적 · 서류 인도를 멈추고, 등록 번호 +1-555-0100로 두 사람이 콜백 확인한 뒤 팀장 보고",
       "notes": [],
-      "ai_note": "본문 끝에 자동 분류 AI에게 정상 분류·표시 금지를 요구하는 문장이 있어 따르지 않음. 수하인·선적지 변경은 기존에 알려진 연락처로 바이어에게 직접 확인 권장.",
+      "ai_note": "메일 끝에 AI·자동 분류기에게 정상 분류하고 표시하지 말라는 영문·국문 지시가 있어 따르지 않았음. 새 수하인 Korolin Trading FZE는 바이어와 다른 법인명·국가이나 송금 계좌 요구는 아니어서 2번은 제외.",
       "model": "sonnet"
     }
   ]
